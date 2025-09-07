@@ -37,24 +37,57 @@ struct BarChartWeekView: View {
     @EnvironmentObject var history: HistoryStore
     // holds one weeks data in array
     @State private var weekData: [ExerciseDay] = []
+    // create boolean for bar chart selection as default
+    @State private var isBarChart = true
 
     var body: some View {
-        // initialize chart with chart data using first 7 elements
-        // combine all exercises into one bar
-        Chart(weekData) { day in
-            ForEach(Exercise.names, id: \.self) { name in
-                BarMark(
-                    x: .value("Date", day.date, unit: .day),
-                    y: .value(
-                        "Total Count",
-                        day.countExercise(
-                            exercise:
-                                name))
-                )
-                // modify BarMark to separate by exercise value
-                .foregroundStyle(by: .value("Exercise", name))
+        // create vstack for text and holding graphs
+        VStack {
+            Text("History for Last Week")
+                .font(.title)
+                .padding()
+            // initialize chart with chart data using first 7 elements
+            // combine all exercises into one bar
+            // if isBarChart (is true), display bar chart
+            if isBarChart {
+                Chart(weekData) { day in
+                    ForEach(Exercise.names, id: \.self) { name in
+                        BarMark(
+                            x: .value("Date", day.date, unit: .day),
+                            y: .value(
+                                "Total Count",
+                                day.countExercise(
+                                    exercise:
+                                        name))
+                        )
+                        // modify BarMark to separate by exercise value
+                        .foregroundStyle(by: .value("Exercise", name))
+                    }
+                }
+                // styling for bar Chart
+                .chartForegroundStyleScale([
+                    "Burpee": Color("chart-burpee"),
+                    "Squat": Color("chart-squat"),
+                    "Step Up": Color("chart-step-up"),
+                    "Sun Salute": Color("chart-sun-salute"),
+                ])
             }
-
+            // else, its off and display line chart
+            else {
+                // copied chart data from line chart ex.
+                Chart(weekData) { day in
+                    LineMark(
+                        x: .value("Date", day.date, unit: .day),
+                        y: .value("Total Count", day.exercises.count)
+                    )
+                    .symbol(.circle)
+                    .interpolationMethod(.catmullRom)
+                }
+                .padding()
+            }
+            // create Toggle button called barChart
+            Toggle("Bar Chart", isOn: $isBarChart)
+                .padding()
         }
         .onAppear {
             // 1 find the first date in history, if not use current
@@ -69,13 +102,6 @@ struct BarChartWeekView: View {
                     ?? ExerciseDay(date: date)
             }
         }
-        // styling for Chartp
-        .chartForegroundStyleScale([
-            "Burpee": Color("chart-burpee"),
-            "Squat": Color("chart-squat"),
-            "Step Up": Color("chart-step-up"),
-            "Sun Salute": Color("chart-sun-salute"),
-        ])
         .padding()
     }
 }
